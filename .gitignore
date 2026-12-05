@@ -1,0 +1,14 @@
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.gradle/
+local.properties
+**/build/
+*.apk
+*.aab
+hub_data/
+.harness/attachments/
+.harness/cap_guide_b64.txt
+charvi_qwerty/
+charvi_extract/
