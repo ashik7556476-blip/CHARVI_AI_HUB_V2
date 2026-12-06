@@ -22,3 +22,13 @@ services:
         value: charvi_master_admin
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_REPO
+        sync: false
+      - key: GITHUB_BRANCH
+        value: main
+      - key: RENDER_DEPLOY_HOOK
+        sync: false
+      - key: ADMIN_SESSION_HOURS
+        value: "12"
