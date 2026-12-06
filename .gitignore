@@ -11,4 +11,5 @@ hub_data/
 .harness/attachments/
 .harness/cap_guide_b64.txt
 charvi_qwerty/
+charvi_qwerty_old/
 charvi_extract/
