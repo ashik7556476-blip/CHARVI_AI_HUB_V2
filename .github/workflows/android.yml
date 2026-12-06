@@ -42,8 +42,13 @@ jobs:
         with:
           gradle-version: "8.4"
 
+      - name: Generate Gradle Wrapper
+        run: |
+          gradle wrapper --gradle-version 8.4 --distribution-type all
+          chmod +x gradlew
+
       - name: Compile debug APK
-        run: gradle --no-daemon --stacktrace clean assembleDebug
+        run: ./gradlew --no-daemon --stacktrace clean assembleDebug
 
       - name: Verify APK output
         shell: bash
