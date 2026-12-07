@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: charvi-master-admin
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: MONGODB_URI
+        sync: false
+      - key: APP_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: owner
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: charvi_master_admin
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
