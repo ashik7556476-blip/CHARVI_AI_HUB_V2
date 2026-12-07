@@ -25,9 +25,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Calendar
 import java.util.Locale
-import java.util.TimeZone
 import java.util.concurrent.Executors
 
 class CharviForegroundService : Service(), TextToSpeech.OnInitListener {
@@ -99,46 +97,8 @@ class CharviForegroundService : Service(), TextToSpeech.OnInitListener {
     private fun getCurrentDailyRoutineState(): RoutineState {
         manualLifeOverride?.let { override ->
             return when (override) {
-                "breakfast" -> RoutineState(true, "সকালের নাস্তা", "এখন আমি সকালের নাস্তা করছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন, করে দিচ্ছি।")
-                "afternoon_snack" -> RoutineState(true, "বিকালের নাস্তা", "এখন আমি বিকালে নাস্তা করছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন।")
-                "night_snack" -> RoutineState(true, "রাতের নাস্তা", "এখন আমি রাতে নাস্তা করছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন।")
-                "play" -> RoutineState(true, "প্লে / খেলা", "এখন আমি প্লে করছি বা খেলছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন, এখনই করছি।")
                 else -> RoutineState(false, "ওমেগা ফ্রি মোড", "")
             }
-        }
-
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Dhaka"))
-        val hour = cal.get(Calendar.HOUR_OF_DAY)
-        val minute = cal.get(Calendar.MINUTE)
-        val minsOfDay = hour * 60 + minute
-
-        if (minsOfDay in 480..540) {
-            return RoutineState(
-                true,
-                "সকালের নাস্তা",
-                "এখন আমি সকালের নাস্তা করছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন।"
-            )
-        }
-        if (minsOfDay in 990..1050) {
-            return RoutineState(
-                true,
-                "বিকালের নাস্তা",
-                "এখন আমি বিকালে নাস্তা করছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন।"
-            )
-        }
-        if (minsOfDay in 1290..1350) {
-            return RoutineState(
-                true,
-                "রাতের নাস্তা",
-                "এখন আমি রাতে নাস্তা করছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন।"
-            )
-        }
-        if (minsOfDay in 840..870 || minsOfDay in 1170..1200) {
-            return RoutineState(
-                true,
-                "প্লে / খেলা",
-                "এখন আমি প্লে করছি বা খেলছি, তাই কাজ করতে পারব না। কাজটা আর্জেন্ট হলে বলুন।"
-            )
         }
 
         return RoutineState(false, "ওমেগা রুটিন", "")
