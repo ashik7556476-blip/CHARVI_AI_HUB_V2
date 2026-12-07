@@ -1,0 +1,44 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHARVI Agent Hub</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#14161f;--mut:#667;--ac:#5b3df5;--ok:#0a7d3c;--bad:#c0262d}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#181b25;--tx:#eceef5;--mut:#9aa0b5;--ac:#8d78ff;--ok:#4fd18b;--bad:#ff7077}}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:12px;max-width:760px;margin:auto}
+.c{background:var(--card);border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 1px 3px #0002}
+h2{margin:0 0 8px;font-size:17px}input,select,textarea,button{font:inherit;padding:9px;border-radius:8px;border:1px solid #8884;background:var(--bg);color:var(--tx);width:100%;box-sizing:border-box;margin:4px 0}
+button{background:var(--ac);color:#fff;border:0;cursor:pointer}small,.m{color:var(--mut)}
+.j{border-top:1px solid #8883;padding:8px 0}.done{color:var(--ok)}.failed{color:var(--bad)}pre{white-space:pre-wrap;word-break:break-word;margin:4px 0;font-size:12px}
+</style></head><body>
+<h2>🤖 CHARVI Agent Hub</h2>
+<div class="c" id="login"><h2>Owner লগইন</h2><input id="u" placeholder="Admin username"><input id="p" type="password" placeholder="Password"><button onclick="login()">লগইন</button><small id="lm"></small></div>
+<div id="app" hidden>
+<div class="c"><h2>কাজ দিন (ব্যাকগ্রাউন্ডে চলবে)</h2>
+<select id="ag"></select><small id="about"></small>
+<textarea id="pr" rows="4" placeholder='প্যারামিটার JSON, যেমন {"niche":"tech tips","privacy":"private"}'>{}</textarea>
+<button onclick="run()">শুরু করুন</button></div>
+<div class="c"><h2>ফাইল আপলোড (.blend, রিপোর্ট ইত্যাদি)</h2><input type="file" id="f"><button onclick="up()">সার্ভারে তুলুন</button><small id="um"></small></div>
+<div class="c"><h2>দৈনিক শিডিউল (UTC সময়)</h2><input id="st" placeholder="HH:MM, যেমন 13:30">
+<button onclick="sched()">বর্তমান এজেন্ট+প্যারামিটার দৈনিক করুন</button><div id="sl"></div></div>
+<div class="c"><h2>গোপন কী ভল্ট (পাসওয়ার্ড নয়, শুধু টোকেন)</h2><select id="vn"></select><input id="vv" type="password" placeholder="মান"><button onclick="vset()">সংরক্ষণ</button><small id="vl"></small></div>
+<div class="c"><h2>কাজের তালিকা</h2><div id="jobs"></div></div></div>
+<script>
+let tk=sessionStorage.getItem('charvi_admin_token')||'';const $=i=>document.getElementById(i);
+async function api(p,o={}){const r=await fetch(p,{...o,headers:{'Authorization':'Bearer '+tk,'Content-Type':'application/json',...(o.headers||{})}});const d=await r.json().catch(()=>({detail:'সার্ভার ত্রুটি'}));if(!r.ok)throw Error(d.detail||'ব্যর্থ');return d}
+async function login(){try{const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('u').value,password:$('p').value})});const d=await r.json();if(!r.ok)throw Error(d.detail);tk=d.access_token;sessionStorage.setItem('charvi_admin_token',tk);init()}catch(e){$('lm').textContent=e.message}}
+let AG=[];
+async function init(){try{AG=(await api('/api/hub/agents')).agents}catch(e){$('login').hidden=false;return}
+$('login').hidden=true;$('app').hidden=false;$('ag').innerHTML='';AG.forEach(a=>{const o=document.createElement('option');o.value=a.name;o.textContent=a.name;$('ag').append(o)});
+$('ag').onchange=()=>{$('about').textContent=(AG.find(a=>a.name==$('ag').value)||{}).about||''};$('ag').onchange();
+if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+loadV();loadS();poll();setInterval(poll,5000)}
+function params(){try{return JSON.parse($('pr').value||'{}')}catch{throw Error('JSON ভুল')}}
+async function run(){try{const d=await api('/api/hub/jobs',{method:'POST',body:JSON.stringify({agent:$('ag').value,params:params()})});$('about').textContent='কাজ জমা হয়েছে: '+d.job_id;poll()}catch(e){alert(e.message)}}
+async function up(){const f=$('f').files[0];if(!f)return;try{const r=await fetch('/api/hub/upload',{method:'POST',headers:{'Authorization':'Bearer '+tk,'X-Filename':f.name},body:f});const d=await r.json();if(!r.ok)throw Error(d.detail);$('um').textContent='file_id: '+d.file_id+' (প্যারামিটারে বসান)';$('pr').value=JSON.stringify({file_id:d.file_id},null,1)}catch(e){$('um').textContent=e.message}}
+async function sched(){try{await api('/api/hub/schedules',{method:'POST',body:JSON.stringify({agent:$('ag').value,params:params(),time_utc:$('st').value})});loadS()}catch(e){alert(e.message)}}
+async function loadS(){const d=await api('/api/hub/schedules');$('sl').innerHTML='';d.schedules.forEach(s=>{const x=document.createElement('div');x.className='j';x.textContent=s.agent+' — প্রতিদিন '+s.time_utc+' UTC ';const b=document.createElement('button');b.textContent='মুছুন';b.onclick=async()=>{await api('/api/hub/schedules/'+s.id,{method:'DELETE'});loadS()};x.append(b);$('sl').append(x)})}
+async function loadV(){const d=await api('/api/hub/vault');$('vn').innerHTML='';d.allowed.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;$('vn').append(o)});$('vl').textContent='সংরক্ষিত: '+(d.stored.join(', ')||'কিছু নেই')}
+async function vset(){try{await api('/api/hub/vault',{method:'POST',body:JSON.stringify({name:$('vn').value,value:$('vv').value})});$('vv').value='';loadV()}catch(e){alert(e.message)}}
+async function poll(){try{const d=await api('/api/hub/jobs');const box=$('jobs');box.innerHTML='';d.jobs.forEach(j=>{const x=document.createElement('div');x.className='j';const h=document.createElement('b');h.textContent=j.agent+' · ';const s=document.createElement('span');s.className=j.status;s.textContent=j.status;h.append(s);const p=document.createElement('pre');p.textContent=(j.error||JSON.stringify(j.result)||'')+'\n'+(j.logs||[]).slice(-3).join('\n');x.append(h,p);if(j.status==='queued'){const c=document.createElement('button');c.textContent='বাতিল';c.onclick=async()=>{await api('/api/hub/jobs/'+j.id+'/cancel',{method:'POST'});poll()};x.append(c)}box.append(x)});
+const n=await api('/api/hub/notifications');for(const j of n.finished){const t=j.status==='done'?'✅ কাজ শেষ: ':'❌ কাজ ব্যর্থ: ';if('Notification' in window&&Notification.permission==='granted')new Notification(t+j.agent);document.title=t+j.agent;await api('/api/hub/notifications/'+j.id+'/ack',{method:'POST'})}}catch(e){}}
+if(tk)init();
+</script></body></html>
