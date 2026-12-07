@@ -40,6 +40,7 @@ class CharviForegroundService : Service(), TextToSpeech.OnInitListener {
     private var recognizerWatchdog: Runnable? = null
     @Volatile private var isAwakeAndActive = true
     @Volatile private var manualLifeOverride: String? = null
+    @Volatile private var lastServerErrorTime: Long = 0
     private var wakeLock: PowerManager.WakeLock? = null
     private val prefs by lazy { getSharedPreferences("charvi_vip100", MODE_PRIVATE) }
     private val chatHistory = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
@@ -95,12 +96,6 @@ class CharviForegroundService : Service(), TextToSpeech.OnInitListener {
     )
 
     private fun getCurrentDailyRoutineState(): RoutineState {
-        manualLifeOverride?.let { override ->
-            return when (override) {
-                else -> RoutineState(false, "ওমেগা ফ্রি মোড", "")
-            }
-        }
-
         return RoutineState(false, "ওমেগা রুটিন", "")
     }
 
@@ -168,7 +163,7 @@ class CharviForegroundService : Service(), TextToSpeech.OnInitListener {
                 if (isRunning && !isSpeaking) {
                     restartRecognizer(force = false)
                 }
-                mainHandler.postDelayed(this, 8000L)
+                mainHandler.postDelayed(this, 15000L)
             }
         }.also { mainHandler.postDelayed(it, 8000L) }
     }
@@ -259,16 +254,7 @@ class CharviForegroundService : Service(), TextToSpeech.OnInitListener {
             return
         }
 
-        if (lower.contains("নাস্তা করো") || lower.contains("নাস্তা খাও") || lower.contains("breakfast mode")) {
-            manualLifeOverride = "breakfast"
-            speak("ঠিক আছে, আমি এখন নাস্তা করছি। কাজ থাকলে আর্জেন্ট বলবেন।")
-            return
-        }
-        if (lower.contains("প্লে করো") || lower.contains("খেলতে যাও") || lower.contains("play mode")) {
-            manualLifeOverride = "play"
-            speak("ঠিক আছে, আমি এখন প্লে করছি বা খেলছি। আর্জেন্ট কাজ থাকলে বলবেন।")
-            return
-        }
+        // Eating and play time routines removed — Charvi is always free and ready
         if (lower.contains("ফ্রি হও") || lower.contains("রুটিন স্বাভাবিক") || lower.contains("free mode")) {
             manualLifeOverride = null
             speak("ঠিক আছে, আমি এখন ওমেগা মাস্টারমাইন্ড কাজের জন্য প্রস্তুত।")
@@ -427,7 +413,11 @@ class CharviForegroundService : Service(), TextToSpeech.OnInitListener {
                 } else if (conn.responseCode == 401 || conn.responseCode == 403) {
                     speak("এই ডিভাইসের অনুমতি নেই। অ্যাপ খুলে আবার Activation করুন অথবা Admin-এর সাথে যোগাযোগ করুন।")
                 } else {
-                    speak("সার্ভার সংযোগে সমস্যা হয়েছে, কিছুক্ষণ পরে আবার বলুন।")
+                    val now = System.currentTimeMillis()
+                    if (now - lastServerErrorTime > 30000) {
+                        lastServerErrorTime = now
+                        speak("সার্ভার সংযোগে সমস্যা হয়েছে, কিছুক্ষণ পরে আবার বলুন।")
+                    }
                 }
                 conn.disconnect()
             } catch (_: Exception) {
