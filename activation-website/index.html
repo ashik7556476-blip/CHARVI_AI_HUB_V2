@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Charvi Activation Portal</title>
+  <style>
+    body{margin:0;background:#080E1C;color:#EAF0FF;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
+    .box{background:#121F35;border:1px solid #2A3B5D;border-radius:16px;padding:28px;max-width:420px;width:90%}
+    input,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #3C5075;background:#0B1628;color:#fff;box-sizing:border-box}
+    button{background:#8E9CFF;color:#080E1C;font-weight:700;cursor:pointer;border:none}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Charvi Activation</h2>
+    <p>Master Admin dashboard থেকে তৈরি করা single-use activation code দিয়ে যাচাই করুন</p>
+    <input id="dev" placeholder="Device ID (e.g. android-1234)">
+    <input id="code" type="password" placeholder="Master Admin থেকে পাওয়া Activation Password">
+    <button onclick="verify()">Activate Device</button>
+    <p id="msg"></p>
+  </div>
+  <script>
+    async function verify(){
+      const msg=document.getElementById('msg');
+      msg.textContent='যাচাই হচ্ছে...';
+      try{
+        const r=await fetch('/api/activate',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            device_id:document.getElementById('dev').value.trim(),
+            code:document.getElementById('code').value.trim(),
+            device_name:'Web Activated Device'
+          })
+        });
+        const d=await r.json();
+        if(!r.ok)throw new Error(d.detail||'Error');
+        msg.textContent='সফল! ডিভাইস নিবন্ধিত হয়েছে। এখন অ্যাপে একই Activation Password দিন।';
+      }catch(e){msg.textContent=e.message;}
+    }
+  </script>
+</body>
+</html>
